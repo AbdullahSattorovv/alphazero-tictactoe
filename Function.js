@@ -1,104 +1,68 @@
-const cells = document.querySelectorAll(".cell");
-const statusText = document.getElementById("statusText");
-const restartBtn = document.getElementById("restartBtn");
-const winConditions = [
-    [0, 1, 2],
-    [3, 4, 5],
-    [6, 7, 8],
-    [0, 3, 6],
-    [1, 4, 7],
-    [2, 5, 8],
-    [0, 4, 8],
-    [2, 4, 6]
-];
-
-let options = ["", "", "", "", "", "", "", "", ""];
-let currentPlayer = "X";
+const cells = [...document.querySelectorAll('.board button')];
+const boardElement = document.querySelector('#board');
+const statusElement = document.querySelector('#status');
+const restartButton = document.querySelector('#restart');
+let board = Array(9).fill('');
 let running = true;
+let gameId = 0;
+let computerTimer = null;
 
-initializeGame();
-
-function initializeGame() {
-    cells.forEach(cell => cell.addEventListener("click", cellClicked));
-    restartBtn.addEventListener("click", restartGame);
-    statusText.textContent = `${currentPlayer}'s turn`;
+function renderBoard() {
+  cells.forEach((cell, index) => {
+    cell.textContent = board[index];
+    cell.setAttribute('aria-label', `Cell ${index + 1}${board[index] ? `: ${board[index]}` : ''}`);
+    cell.disabled = !running || board[index] !== '';
+    cell.classList.toggle('computer-mark', board[index] === 'O');
+  });
 }
 
-function cellClicked() {
-    const cellIndex = this.getAttribute("cellIndex");
-
-    if (options[cellIndex] !== "" || !running) {
-        return;
-    }
-
-    updateCell(this, cellIndex);
-    checkWinner();
-
-    // After player's move, it's the computer's turn
-    if (running && currentPlayer === "X") {
-        setTimeout(computerMove, 1000);  // Delay for 1 second before the computer's move
-    }
+function finishIfComplete() {
+  const winner = TicTacToe.getWinner(board);
+  if (winner) {
+    running = false;
+    statusElement.textContent = winner === 'X' ? 'You win.' : 'Computer wins.';
+  } else if (board.every(Boolean)) {
+    running = false;
+    statusElement.textContent = 'Draw.';
+  } else {
+    return false;
+  }
+  renderBoard();
+  return true;
 }
 
-function updateCell(cell, index) {
-    options[index] = currentPlayer;
-    cell.textContent = currentPlayer;
+function playComputerTurn(turnId) {
+  computerTimer = window.setTimeout(() => {
+    if (!running || turnId !== gameId) return;
+    const move = TicTacToe.findBestMove(board);
+    if (move !== null) board[move] = 'O';
+    renderBoard();
+    if (!finishIfComplete()) statusElement.textContent = 'Your turn.';
+  }, 250);
 }
 
-function changePlayer() {
-    currentPlayer = (currentPlayer === "X") ? "O" : "X";
-    statusText.textContent = `${currentPlayer}'s turn`;
-}
+boardElement.addEventListener('click', (event) => {
+  const cell = event.target.closest('button[data-index]');
+  if (!cell || !running) return;
+  const index = Number(cell.dataset.index);
+  if (board[index] !== '') return;
 
-function checkWinner() {
-    for (let i = 0; i < winConditions.length; i++) {
-        const [a, b, c] = winConditions[i];
-        if (options[a] && options[a] === options[b] && options[a] === options[c]) {
-            statusText.textContent = `${currentPlayer} wins!`;
-            running = false;
-            return;
-        }
-    }
+  board[index] = 'X';
+  renderBoard();
+  if (finishIfComplete()) return;
 
-    if (!options.includes("")) {
-        statusText.textContent = "Draw!";
-        running = false;
-    } else {
-        changePlayer();
-    }
-}
+  statusElement.textContent = 'Computer is thinking…';
+  playComputerTurn(gameId);
+});
 
-function restartGame() {
-    currentPlayer = "X";
-    options = ["", "", "", "", "", "", "", "", ""];
-    statusText.textContent = `${currentPlayer}'s turn`;
-    cells.forEach(cell => cell.textContent = "");
-    running = true;
-}
+restartButton.addEventListener('click', () => {
+  gameId += 1;
+  window.clearTimeout(computerTimer);
+  board = Array(9).fill('');
+  running = true;
+  statusElement.textContent = 'Your turn.';
+  renderBoard();
+  cells[0].focus();
+});
 
-function getRandomStep() {
-    const availableCells = [];
-    for (let i = 0; i < options.length; i++) {
-        if (options[i] === "") {
-            availableCells.push(i);
-        }
-    }
-
-    if (availableCells.length === 0) {
-        return null;  // No available cells
-    }
-
-    const randomIndex = Math.floor(Math.random() * availableCells.length);
-    return availableCells[randomIndex];
-}
-
-function computerMove() {
-    const randomStep = getRandomStep();
-
-    if (randomStep !== null) {
-        updateCell(cells[randomStep], randomStep);
-        checkWinner();
-    } else {
-        console.log("No available cells. The game is over.");
-    }
-}
+renderBoard();
