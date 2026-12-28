@@ -63,5 +63,3 @@ h1 { font-weight: 900; letter-spacing: -0.03em; }
 meter { width: 90px; }
 .v0 { color: var(--o); }
 .v2 { color: var(--good); }
-.estimate { stroke: var(--o); stroke-dasharray: 6 4; }
-circle { fill: var(--x); }
