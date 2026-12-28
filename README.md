@@ -4,7 +4,7 @@ A policy-value network that learns Tic-Tac-Toe by self-play, guided by Monte Car
 
 **[Play it in the browser](https://abdullahsattorovv.github.io/alphazero-tictactoe/)**
 
-Tic-Tac-Toe is already solved. That is why it is useful here: agent quality can be measured exactly on every position instead of estimated from a few games.
+Tic-Tac-Toe is solved, so move quality can be measured exactly on every position.
 
 ## Results
 
@@ -16,15 +16,14 @@ Share of all 4,520 reachable decision states where the chosen move is optimal. M
 | Trained network only | 96.0% | 95.5–96.3% |
 | Trained network + search | 99.4% | 99.2–99.5% |
 
-### Reading these numbers
+### Observations
 
-- Search does most of the work on a game this small: an untrained network with 100 simulations already reaches about 97%.
-- Network-only accuracy levels off early in training, mostly by iteration 5.
-- With search, the seed 0 network scored 99.7% after a single iteration and 99.5% after 40. These runs give no evidence that longer training improves the combined agent.
-- The agent is not perfect. Use the exact solver opponent for perfect play.
-- Three seeds is a small sample.
+- An untrained network with 100 search simulations selects an optimal move in 97.0% of positions.
+- Network-only accuracy changes little after iteration 5.
+- For seed 0, network plus search scored 99.7% after 1 iteration and 99.5% after 40.
+- Results use three seeds. The agent does not play perfectly.
 
-## Network versus search
+## Effect of simulation budget
 
 Optimal-move rate by simulation budget on all 4,520 positions (`python -m az.sweep`, about 3 minutes).
 
@@ -37,13 +36,13 @@ Optimal-move rate by simulation budget on all 4,520 positions (`python -m az.swe
 | 200 | 99.7% | 98.9% |
 | 400 | 99.7% | 99.7% |
 
-Training buys the most when search is cheap. At 400 simulations the gap is gone, because search alone covers enough of this small tree. This uses seed 0 only, so it is not a multi-seed estimate.
+The benefit of training is largest at low simulation budgets and nearly disappears at 400. These results use seed 0 only.
 
-## Interpretability tools in the app
+## Analysis tools
 
-- **Search inspector:** prior, visit count, Q value and exact result per move, plus the principal variation.
+- **Search analysis:** prior, visit count, Q value and exact result per move, plus the principal variation.
 - **Game review:** network value estimate against the exact value at every ply.
-- **Agent arena:** 100-game matches between any two agents.
+- **Agent comparison:** 100-game matches between any two agents.
 
 ## Method
 
@@ -84,7 +83,7 @@ tests/       Python and JavaScript tests
 
 - Repeat the simulation sweep across several seeds.
 - Ablate symmetry augmentation and root noise.
-- Move to Connect Four, where search cannot cover as much of the tree.
+- Extend the method to Connect Four, which has a much larger state space.
 
 ## References
 
