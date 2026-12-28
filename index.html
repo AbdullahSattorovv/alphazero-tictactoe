@@ -1,112 +1,90 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Policy-value network trained by self-play, with Monte Carlo tree search and exact evaluation.">
-  <title>AlphaZero Tic-Tac-Toe | Abdullah Sattorov</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap">
-  <link rel="stylesheet" href="style.css">
-  <script src="engine.js" defer></script>
-  <script src="app.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Play against an AlphaZero-style agent and see how its neural network and tree search choose each move.">
+<title>AlphaZero Tic-Tac-Toe | Abdullah Sattorov</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="engine.js" defer></script>
+<script src="app.js" defer></script>
 </head>
 <body>
-  <header>
-    <h1>AlphaZero Tic-Tac-Toe</h1>
-    <p>A policy-value network trained by self-play, combined with Monte Carlo tree search and evaluated against an exact solver.</p>
-    <a href="https://github.com/AbdullahSattorovv/alphazero-tictactoe">Source code and method</a>
-  </header>
-  <main>
-    <section class="play" aria-label="Game">
-      <div class="board" role="group" aria-label="Board">
-          <button type="button" class="cell" disabled aria-label="Cell 1"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 2"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 3"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 4"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 5"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 6"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 7"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 8"></button>
-          <button type="button" class="cell" disabled aria-label="Cell 9"></button>
-      </div>
-      <p id="status" role="status">Loading the model…</p>
-      <p id="note"></p>
-      <button type="button" id="restart">New game</button>
-    </section>
-    <section class="panel" aria-labelledby="settings">
-      <h2 id="settings">Agent and analysis</h2>
-      <label>Opponent
-        <select id="agent">
-          <option value="search">Network with tree search</option>
-          <option value="policy">Network only</option>
-          <option value="solver">Exact solver</option>
-          <option value="random">Random moves</option>
-        </select>
-      </label>
-      <label>You play
-        <select id="side"><option value="1">X (first)</option><option value="-1">O (second)</option></select>
-      </label>
-      <label>Show on empty cells
-        <select id="view">
-          <option value="visits">Search visit share</option>
-          <option value="prior">Network policy</option>
-          <option value="off">Nothing</option>
-        </select>
-      </label>
-      <label>Search simulations: <output id="sims-out">100</output>
-        <input type="range" id="sims" min="10" max="400" step="10" value="100">
-      </label>
-      <label class="check"><input type="checkbox" id="truth"> Outline the solver’s optimal moves</label>
-      <dl>
-        <dt>Network’s value estimate, side to move (−1 to +1)</dt><dd id="estimate"></dd>
-        <dt>Exact result with best play</dt><dd id="exact"></dd>
-        <dt>This session</dt><dd id="record">No finished games</dd>
-      </dl>
-    </section>
-    <section class="wide" aria-labelledby="inspect">
-      <h2 id="inspect">Search analysis</h2>
-      <p>Network prior, search statistics and exact result for each legal move.</p>
-      <div class="scroll"><table>
-        <thead><tr><th scope="col">Move</th><th scope="col">Network prior</th><th scope="col">Visits</th><th scope="col">Search value Q</th><th scope="col">Exact result</th></tr></thead>
-        <tbody id="tree"></tbody>
-      </table></div>
-      <p id="line"></p>
-    </section>
-    <section class="wide" aria-labelledby="review">
-      <h2 id="review">Game review</h2>
-      <p>Shows whether each move was a mistake, meaning it made the result worse for the player who made it.</p>
-      <div class="scroll"><table>
-        <thead><tr><th scope="col">Move</th><th scope="col">If both now play perfectly</th><th scope="col">Verdict</th></tr></thead>
-        <tbody id="moves"></tbody>
-      </table></div>
-    </section>
-    <section class="wide" aria-labelledby="arena">
-      <h2 id="arena">Agent comparison</h2>
-      <p>100 games with alternating sides, using the selected simulation budget.</p>
-      <div class="row">
-        <label>First agent <select id="a"></select></label>
-        <label>Second agent <select id="b"></select></label>
-        <button type="button" id="run" disabled>Run match</button>
-      </div>
-      <p id="match" role="status"></p>
-    </section>
-    <section class="wide" aria-labelledby="evidence">
-      <h2 id="evidence">Evaluation</h2>
-      <p>Share of all 4,520 reachable positions where the chosen move is optimal. Three training seeds, 100 simulations for search.</p>
-      <div class="scroll"><table>
-        <thead><tr><th scope="col">Agent</th><th scope="col">Mean</th><th scope="col">Range</th></tr></thead>
-        <tbody id="results"></tbody>
-      </table></div>
-      <p>Network-only optimal-move rate during training, one line per seed.</p>
-      <svg id="chart" viewBox="0 0 590 220" role="img" aria-label="Training curves for three seeds"></svg>
-      <h3>Effect of simulation budget</h3>
-      <p>Optimal-move rate by simulation budget on all 4,520 positions (seed 0). At 400 simulations, trained and untrained results are nearly equal.</p>
-      <div class="scroll"><table>
-        <thead><tr><th scope="col">Simulations</th><th scope="col">Trained</th><th scope="col">Untrained</th></tr></thead>
-        <tbody id="sweep"></tbody>
-      </table></div>
-    </section>
-  </main>
+<header>
+  <div><h1>AlphaZero Tic-Tac-Toe</h1><p>Play a self-taught agent and see how it decides.</p></div>
+  <a href="https://github.com/AbdullahSattorovv/alphazero-tictactoe">View code</a>
+</header>
+<nav aria-label="Views">
+  <button type="button" data-tab="play" aria-pressed="true">Play</button>
+  <button type="button" data-tab="compare" aria-pressed="false">Compare agents</button>
+  <button type="button" data-tab="research" aria-pressed="false">Research</button>
+</nav>
+<main>
+<section id="play">
+  <div class="game">
+    <p id="status" role="status">Loading the model…</p>
+    <div class="board" role="group" aria-label="Board"></div>
+    <p id="note"></p>
+    <div class="controls">
+      <button type="button" class="primary" id="restart">New game</button>
+      <label>You play <select id="side"><option value="1">X, first</option><option value="-1">O, second</option></select></label>
+      <label>Opponent <select id="agent">
+        <option value="search">Network + search</option><option value="policy">Network only</option>
+        <option value="solver">Perfect solver</option><option value="random">Random</option></select></label>
+    </div>
+  </div>
+  <div class="mind">
+    <h2>Inside the agent</h2>
+    <div class="outlook">
+      <div class="meter" role="img" id="meter"><i></i></div>
+      <p id="estimate"></p>
+    </div>
+    <div class="controls">
+      <label>Circles show <select id="view"><option value="visits">Search attention</option><option value="prior">Network instinct</option><option value="off">Nothing</option></select></label>
+      <label class="check"><input type="checkbox" id="truth"> Show perfect moves</label>
+    </div>
+    <label>Thinking depth: <output id="sims-out">100</output> simulations
+      <input type="range" id="sims" min="10" max="400" step="10" value="100"></label>
+    <button type="button" id="replay">Replay the search</button>
+    <h3>Candidate moves</h3>
+    <ol id="tree"></ol>
+    <p id="line" class="muted"></p>
+    <details>
+      <summary>Network activity</summary>
+      <p class="muted">18 inputs and two layers of 64 neurons. Brighter means more active.</p>
+      <div id="net"></div>
+    </details>
+    <details>
+      <summary>Move review</summary>
+      <ol id="moves"></ol>
+    </details>
+    <p id="record" class="muted">No finished games yet</p>
+  </div>
+</section>
+<section id="compare" hidden>
+  <h2>Which agent is stronger?</h2>
+  <p class="muted">100 games, taking turns to start, at the thinking depth set on the Play tab.</p>
+  <div class="controls">
+    <label>First agent <select id="a"></select></label>
+    <label>Second agent <select id="b"></select></label>
+    <button type="button" class="primary" id="run" disabled>Run match</button>
+  </div>
+  <div class="tally" id="tally" aria-hidden="true"><i></i><i></i><i></i></div>
+  <p id="match" role="status"></p>
+</section>
+<section id="research" hidden>
+  <h2>How often is the chosen move optimal?</h2>
+  <p class="muted">Tested on all 4,520 positions that need a decision. Mean of three training seeds, search at 100 simulations.</p>
+  <div id="results" class="bars"></div>
+  <h3>Network-only accuracy during training</h3>
+  <svg id="chart" viewBox="0 0 590 220" role="img" aria-label="Training curves for three seeds"></svg>
+  <h3>Does training still matter with more search?</h3>
+  <p class="muted">Seed 0 only. The gap between trained and untrained almost closes at 400 simulations.</p>
+  <table><thead><tr><th>Simulations</th><th>Trained</th><th>Untrained</th></tr></thead><tbody id="sweep"></tbody></table>
+  <h3>Method</h3>
+  <p>A small policy-value network, written in NumPy without an ML framework, learns by self-play. Monte Carlo tree search uses it to choose moves, and an exact solver grades them. <a href="https://github.com/AbdullahSattorovv/alphazero-tictactoe/blob/main/MODEL_CARD.md">Read the model card</a></p>
+</section>
+</main>
 </body>
 </html>

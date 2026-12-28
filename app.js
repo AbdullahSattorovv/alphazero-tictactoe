@@ -1,12 +1,19 @@
 const $ = (s) => document.querySelector(s);
 const E = Engine;
+$('.board').innerHTML = '<button type="button" class="cell" disabled></button>'.repeat(9);
 const cells = [...document.querySelectorAll('.cell')];
+const PLACES = ['Top left', 'Top', 'Top right', 'Left', 'Centre', 'Right', 'Bottom left', 'Bottom', 'Bottom right'];
+const ART = {
+  X: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 12L88 88M88 12L12 88"/></svg>',
+  O: '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40"/></svg>',
+};
+let replay;
 const NAMES = ['loses', 'draws', 'wins'];
 let board, human, timer, evaluate, note, history, match;
 const record = { win: 0, draw: 0, loss: 0 };
 
 const sims = () => Number($('#sims').value);
-const spot = (i) => `row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}`;
+const spot = (i) => PLACES[i].toLowerCase();
 const symbol = (v) => (v === 1 ? 'X' : v === -1 ? 'O' : '');
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
 
@@ -22,56 +29,65 @@ function agentMove(kind = $('#agent').value, state = board) {
   return E.argmax(E.search(state, evaluate, sims()));
 }
 
-function render() {
+// `depth` is lower than the slider value only while the search is being replayed.
+function render(depth = sims()) {
+  if (!evaluate) return;
   const over = E.isOver(board);
   const mine = !over && E.toMove(board) === human;
   const line = E.winningLine(board);
   const view = $('#view').value;
-  let heat = null;
-  if (!over && evaluate && view !== 'off') {
-    if (view === 'visits') heat = E.search(board, evaluate, sims());
-    else {
-      const out = evaluate(board);
-      heat = Array(9).fill(0);
-      out.moves.forEach((m, i) => { heat[m] = out.prior[i]; });
-    }
-  }
+  const net = over ? null : evaluate(board);
+  const tree = over ? null : E.analyze(board, evaluate, depth);
   const best = over ? [] : E.optimalMoves(board);
   cells.forEach((cell, i) => {
     const mark = symbol(board[i]);
-    cell.textContent = mark || (heat ? pct(heat[i]) : '');
-    cell.className = `cell ${mark ? `mark-${mark}` : 'hint'}`;
+    let heat = null;
+    if (!mark && net && view === 'visits') heat = tree.visits[i];
+    if (!mark && net && view === 'prior') heat = net.prior[net.moves.indexOf(i)];
+    cell.innerHTML = mark ? ART[mark]
+      : heat === null ? '' : `<span class="dot" style="--heat:${heat}"></span><small>${Math.round(heat * 100)}%</small>`;
+    cell.className = `cell ${mark ? `mark-${mark}` : ''}`;
     cell.classList.toggle('won', Boolean(line?.includes(i)));
     cell.classList.toggle('best', !mark && $('#truth').checked && best.includes(i));
-    cell.style.setProperty('--heat', mark || !heat ? 0 : heat[i]);
     cell.disabled = !mine || board[i] !== 0;
-    cell.setAttribute('aria-label', `${spot(i)}: ${mark || 'empty'}`);
+    cell.setAttribute('aria-label', `${PLACES[i]}: ${mark || 'empty'}`);
   });
 
-  if (over) {
-    const w = E.winner(board);
-    $('#status').textContent = w === 0 ? 'Draw.' : w === human ? 'You win.' : 'The agent wins.';
-  } else {
-    $('#status').textContent = mine ? `Your move (${symbol(human)}).` : 'The agent is searching…';
-  }
-  const v = over || !evaluate ? null : evaluate(board).value;
-  $('#estimate').textContent = v === null ? 'Game over' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
-  $('#exact').textContent = over ? 'Game over' : `Side to move ${NAMES[E.solve(board) + 1]}`;
+  const w = E.winner(board);
+  $('#status').textContent = over
+    ? (w === 0 ? 'It’s a draw' : w === human ? 'You win' : 'The agent wins')
+    : mine ? `Your turn, you are ${symbol(human)}` : 'The agent is thinking…';
   $('#note').textContent = note;
-  inspect();
+  $('#replay').disabled = over;
+
+  // The network's value is from the mover's side; show it from the player's side.
+  const value = over ? w * human : net.value * E.toMove(board) * human;
+  const chance = Math.round((value + 1) * 50);
+  $('#meter i').style.width = `${chance}%`;
+  $('#meter').setAttribute('aria-label', `Your outlook: ${chance} out of 100`);
+  $('#estimate').textContent = over ? 'Game finished'
+    : `Network’s view of your position: ${value >= 0 ? '+' : ''}${value.toFixed(2)} (−1 losing, +1 winning)`;
+
+  $('#tree').innerHTML = over ? '<li>Start a new game to see a search.</li>'
+    : [...tree.moves].sort((a, b) => b.visits - a.visits).slice(0, 4).map((m) =>
+      `<li><span>${PLACES[m.move]}</span><span class="track"><i style="width:${(m.visits / depth) * 100}%"></i></span><span>${Math.round((m.visits / depth) * 100)}%</span></li>`).join('');
+  $('#line').textContent = over ? '' : `Expected next moves: ${tree.line.slice(0, 4).map(spot).join(', ')}.`;
+  $('#net').innerHTML = over ? '' : net.layers.map((layer, k) => {
+    const top = Math.max(...layer, 1e-9);
+    return `<div class="layer ${k ? '' : 'input'}" aria-hidden="true">${layer.map((a) => `<i style="--a:${a / top}"></i>`).join('')}</div>`;
+  }).join('');
   review();
 }
 
-function inspect() {
-  if (!evaluate || E.isOver(board)) {
-    $('#tree').innerHTML = '<tr><td colspan="5">The game is over. Start a new game to inspect a search.</td></tr>';
-    $('#line').textContent = '';
-    return;
-  }
-  const { moves, line } = E.analyze(board, evaluate, sims());
-  $('#tree').innerHTML = [...moves].sort((x, y) => y.visits - x.visits).map((m) =>
-    `<tr><th scope="row">${spot(m.move)}</th><td>${pct(m.prior)}</td><td><meter min="0" max="${sims()}" value="${m.visits}"></meter> ${m.visits}</td><td>${m.q === null ? 'not visited' : m.q.toFixed(2)}</td><td class="v${m.exact + 1}">${NAMES[m.exact + 1]}</td></tr>`).join('');
-  $('#line').textContent = `Expected continuation: ${line.map((m, i) => `${symbol(i % 2 ? -E.toMove(board) : E.toMove(board))} at ${spot(m)}`).join(', then ')}.`;
+function replaySearch() {
+  clearInterval(replay);
+  let depth = 0;
+  replay = setInterval(() => {
+    depth = Math.min(sims(), depth + Math.ceil(sims() / 30));
+    $('#sims-out').textContent = depth;
+    render(depth);
+    if (depth === sims()) clearInterval(replay);
+  }, 90);
 }
 
 function review() {
@@ -79,12 +95,11 @@ function review() {
   const rows = history.slice(1).map((after, i) => {
     const before = history[i];
     const player = E.toMove(before);
-    const value = result(after);
-    const mistake = value * player < result(before) * player;
+    const mistake = result(after) * player < result(before) * player;
     const square = after.findIndex((v, k) => v !== before[k]);
-    return `<tr><th scope="row">${i + 1}. ${symbol(player)} at ${spot(square)}</th><td>${value ? `${symbol(value)} wins` : 'Draw'}</td><td class="${mistake ? 'v0' : 'v2'}">${mistake ? 'Mistake' : 'Optimal'}</td></tr>`;
+    return `<li>${i + 1}. ${symbol(player)}, ${spot(square)}: <span class="${mistake ? 'bad' : ''}">${mistake ? 'mistake' : 'optimal'}</span></li>`;
   });
-  $('#moves').innerHTML = rows.join('') || '<tr><td colspan="3">No moves yet.</td></tr>';
+  $('#moves').innerHTML = rows.join('') || '<li>No moves yet.</li>';
 }
 
 function runMatch() {
@@ -99,18 +114,21 @@ function runMatch() {
     tally[1 - E.winner(b) * first] += 1;
     game += 1;
     $('#match').textContent = `${game} of 100 games. First agent won ${tally[0]}, drew ${tally[1]}, lost ${tally[2]}.`;
+    document.querySelectorAll('#tally i').forEach((bar, k) => { bar.style.width = `${(tally[k] / game) * 100}%`; });
     if (game < 100) match = setTimeout(step);
     else $('#run').disabled = false;
   })();
 }
 
 function commit(move) {
+  clearInterval(replay);
+  $('#sims-out').textContent = sims();
   board = E.play(board, move);
   history.push(board);
   if (E.isOver(board)) {
     const w = E.winner(board);
     record[w === 0 ? 'draw' : w === human ? 'win' : 'loss'] += 1;
-    $('#record').textContent = `${record.win} won, ${record.draw} drawn, ${record.loss} lost`;
+    $('#record').textContent = `This session: ${record.win} won, ${record.draw} drawn, ${record.loss} lost`;
   }
   render();
   if (!E.isOver(board) && E.toMove(board) !== human) timer = setTimeout(() => commit(agentMove()), 350);
@@ -118,10 +136,12 @@ function commit(move) {
 
 function newGame() {
   clearTimeout(timer);
+  clearInterval(replay);
+  $('#sims-out').textContent = sims();
   board = Array(9).fill(0);
   history = [board];
   human = Number($('#side').value);
-  note = 'Each of your moves is graded by the exact solver.';
+  note = 'A perfect solver checks every move you make.';
   render();
   if (human === -1) timer = setTimeout(() => commit(agentMove()), 350);
 }
@@ -132,7 +152,7 @@ cells.forEach((cell, i) => cell.addEventListener('click', () => {
   const best = E.solve(board);
   note = value === best
     ? `Your move at ${spot(i)} was optimal.`
-    : `Mistake: ${spot(i)} ${NAMES[value + 1]} with best play, but ${spot(E.optimalMoves(board)[0])} ${NAMES[best + 1]}.`;
+    : `That was a mistake. With perfect play, ${spot(i)} ${NAMES[value + 1]}, but ${spot(E.optimalMoves(board)[0])} ${NAMES[best + 1]}.`;
   commit(i);
 }));
 
@@ -150,9 +170,8 @@ function chart(runs) {
 function table({ runs }) {
   const rows = [['Untrained network + search', 'untrained_plus_search'], ['Trained network only', 'policy_only'], ['Trained network + search', 'network_plus_search']];
   $('#results').innerHTML = rows.map(([label, key]) => {
-    const v = runs.map((r) => r.results[key]);
-    const mean = v.reduce((s, a) => s + a, 0) / v.length;
-    return `<tr><th scope="row">${label}</th><td>${pct(mean)}</td><td>${pct(Math.min(...v))} to ${pct(Math.max(...v))}</td></tr>`;
+    const mean = runs.reduce((s, r) => s + r.results[key], 0) / runs.length;
+    return `<div><span>${label}</span><span class="track"><i style="width:${mean * 100}%"></i></span><span>${pct(mean)}</span></div>`;
   }).join('');
 }
 
@@ -163,8 +182,15 @@ async function load(path) {
 }
 
 ['#side', '#agent'].forEach((s) => $(s).addEventListener('change', newGame));
-['#view', '#truth'].forEach((s) => $(s).addEventListener('change', render));
-$('#sims').addEventListener('input', () => { $('#sims-out').textContent = sims(); render(); });
+['#view', '#truth'].forEach((s) => $(s).addEventListener('change', () => render()));
+$('#replay').addEventListener('click', replaySearch);
+document.querySelectorAll('nav button').forEach((button) => button.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach((b) => {
+    b.setAttribute('aria-pressed', b === button);
+    $(`#${b.dataset.tab}`).hidden = b !== button;
+  });
+}));
+$('#sims').addEventListener('input', () => { clearInterval(replay); $('#sims-out').textContent = sims(); render(); });
 $('#restart').addEventListener('click', newGame);
 $('#run').addEventListener('click', runMatch);
 ['#a', '#b'].forEach((id, i) => {
