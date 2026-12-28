@@ -2,7 +2,7 @@
   color-scheme: light;
   --bg: #e9edf2; --surface: #fff; --ink: #142033; --muted: #526079; --rule: #c3ccd9;
   --x: #1f4fd1; --o: #b83b1e; --good: #0b7a53;
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
   background: var(--bg); color: var(--ink);
 }
 @media (prefers-color-scheme: dark) {
@@ -21,7 +21,7 @@ a { color: var(--x); }
 main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; padding-top: 28px; }
 .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; background: var(--ink); }
 .cell {
-  aspect-ratio: 1; border: 0; padding: 0; font: 700 clamp(2.8rem, 11vw, 5rem)/1 "IBM Plex Sans", system-ui, sans-serif;
+  aspect-ratio: 1; border: 0; padding: 0; font: 700 clamp(2.8rem, 11vw, 5rem)/1 "Schibsted Grotesk", system-ui, sans-serif;
   color: var(--ink); background: color-mix(in srgb, var(--x) calc(var(--heat, 0) * 45%), var(--surface));
 }
 .cell:enabled { cursor: pointer; }
@@ -41,7 +41,7 @@ select, input[type="range"] { display: block; width: 100%; margin-top: 4px; }
 dl { border-top: 1px solid var(--rule); padding-top: 12px; }
 dt { color: var(--muted); }
 dd { margin: 0 0 10px; font-size: 1.15rem; font-weight: 700; }
-.evidence { grid-column: 1 / -1; border-top: 2px solid var(--ink); padding-top: 24px; }
+.wide { grid-column: 1 / -1; border-top: 2px solid var(--ink); padding-top: 24px; min-width: 0; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
@@ -53,3 +53,15 @@ polyline { fill: none; stroke-width: 2; }
 .seed1 { stroke: var(--o); }
 .seed2 { stroke: var(--good); }
 @media (max-width: 720px) { main { grid-template-columns: minmax(0, 1fr); } }
+h1 { font-weight: 900; letter-spacing: -0.03em; }
+.board { gap: 6px; padding: 6px; border-radius: 10px; }
+.cell { border-radius: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+.row label { flex: 1 1 200px; margin: 0; }
+#run { font: inherit; padding: 9px 18px; background: var(--ink); color: var(--bg); border: 0; cursor: pointer; }
+#run:disabled { opacity: .5; cursor: wait; }
+meter { width: 90px; }
+.v0 { color: var(--o); }
+.v2 { color: var(--good); }
+.estimate { stroke: var(--o); stroke-dasharray: 6 4; }
+circle { fill: var(--x); }

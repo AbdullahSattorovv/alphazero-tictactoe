@@ -24,6 +24,27 @@ Share of all 4,520 reachable decision states where the chosen move is optimal. M
 - The agent is not perfect. Use the exact solver opponent for perfect play.
 - Three seeds is a small sample.
 
+## Network versus search
+
+Optimal-move rate by simulation budget on all 4,520 positions (`python -m az.sweep`, about 3 minutes).
+
+| Simulations | Trained | Untrained |
+|---|---|---|
+| 10 | 98.7% | 86.0% |
+| 25 | 99.2% | 92.1% |
+| 50 | 99.4% | 95.4% |
+| 100 | 99.5% | 97.5% |
+| 200 | 99.7% | 98.9% |
+| 400 | 99.7% | 99.7% |
+
+Training buys the most when search is cheap. At 400 simulations the gap is gone, because search alone covers enough of this small tree. This uses seed 0 only, so it is not a multi-seed estimate.
+
+## Interpretability tools in the app
+
+- **Search inspector:** prior, visit count, Q value and exact result per move, plus the principal variation.
+- **Game review:** network value estimate against the exact value at every ply.
+- **Agent arena:** 100-game matches between any two agents.
+
 ## Method
 
 | Part | Choice |
@@ -44,6 +65,7 @@ python -m http.server 8000        # then open http://localhost:8000
 
 pip install -r requirements.txt
 python -m az.train --seeds 0 1 2  # retrain and rewrite model/
+python -m az.sweep                # simulation-budget experiment
 python -m pytest -q               # solver, gradients, weights
 npm test                          # browser engine and shipped model
 ```
@@ -60,7 +82,7 @@ tests/       Python and JavaScript tests
 
 ## Next experiments
 
-- Sweep the simulation budget to separate what the network and the search each contribute.
+- Repeat the simulation sweep across several seeds.
 - Ablate symmetry augmentation and root noise.
 - Move to Connect Four, where search cannot cover as much of the tree.
 

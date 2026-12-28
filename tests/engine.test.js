@@ -34,3 +34,10 @@ test('the shipped model is at least 99% optimal with search in the browser engin
   console.log(`browser engine, network + search: ${(rate * 100).toFixed(2)}%`);
   assert.ok(rate >= 0.99);
 });
+
+test('analysis reports consistent search statistics', () => {
+  const { moves, line, visits } = E.analyze(EMPTY, E.createEvaluator(weights), 100);
+  assert.equal(moves.reduce((s, m) => s + m.visits, 0), 100);
+  assert.ok(Math.abs(visits.reduce((s, v) => s + v, 0) - 1) < 1e-9);
+  assert.ok(line.length > 0);
+});
