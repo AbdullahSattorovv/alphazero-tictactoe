@@ -48,7 +48,7 @@
     };
   }
 
-  function search(board, evaluate, sims) {
+  function analyze(board, evaluate, sims) {
     const node = (b) => ({ board: b, moves: null, children: [] });
     function simulate(n) {
       if (isOver(n.board)) return winner(n.board) ? -1 : 0;
@@ -71,11 +71,23 @@
     for (let k = 0; k < sims; k += 1) simulate(root);
     const total = root.n.reduce((s, v) => s + v, 0);
     const visits = Array(9).fill(0);
-    root.moves.forEach((m, i) => { visits[m] = root.n[i] / total; });
-    return visits;
+    const moves = root.moves.map((move, i) => {
+      visits[move] = root.n[i] / total;
+      return { move, prior: root.prior[i], visits: root.n[i], q: root.n[i] ? root.w[i] / root.n[i] : null, exact: moveValue(board, move) };
+    });
+    // Principal variation: follow the most visited child.
+    const line = [];
+    for (let n = root; n?.moves;) {
+      const i = n.n.indexOf(Math.max(...n.n));
+      if (!n.n[i]) break;
+      line.push(n.moves[i]);
+      n = n.children[i];
+    }
+    return { visits, moves, line };
   }
+  const search = (board, evaluate, sims) => analyze(board, evaluate, sims).visits;
 
   const argmax = (xs) => xs.indexOf(Math.max(...xs));
 
-  return { winningLine, winner, toMove, legal, isOver, play, solve, moveValue, optimalMoves, createEvaluator, search, argmax };
+  return { winningLine, winner, toMove, legal, isOver, play, solve, moveValue, optimalMoves, createEvaluator, analyze, search, argmax };
 });

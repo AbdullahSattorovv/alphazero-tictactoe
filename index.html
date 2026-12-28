@@ -6,7 +6,7 @@
   <meta name="description" content="Play against a neural network trained by self-play, and check every move against an exact solver.">
   <title>AlphaZero Tic-Tac-Toe | Abdullah Sattorov</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="engine.js" defer></script>
   <script src="app.js" defer></script>
@@ -64,7 +64,31 @@
         <dt>This session</dt><dd id="record">No finished games</dd>
       </dl>
     </section>
-    <section class="evidence" aria-labelledby="evidence">
+    <section class="wide" aria-labelledby="inspect">
+      <h2 id="inspect">Inside the search</h2>
+      <p>What the network guessed first, what tree search concluded, and the solver’s ground truth for every legal move.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Move</th><th scope="col">Network prior</th><th scope="col">Visits</th><th scope="col">Search value Q</th><th scope="col">Exact result</th></tr></thead>
+        <tbody id="tree"></tbody>
+      </table></div>
+      <p id="line"></p>
+    </section>
+    <section class="wide" aria-labelledby="review">
+      <h2 id="review">Game review</h2>
+      <p>Each ply, scored from X’s side (+1 X wins, −1 O wins). Solid line: exact value. Dashed line: the network’s estimate.</p>
+      <svg id="timeline" viewBox="0 0 590 160" role="img" aria-label="Value of each position in this game"></svg>
+    </section>
+    <section class="wide" aria-labelledby="arena">
+      <h2 id="arena">Agent arena</h2>
+      <p>Pit two agents against each other over 100 games, sides alternating. Search uses the simulation budget set above.</p>
+      <div class="row">
+        <label>First agent <select id="a"></select></label>
+        <label>Second agent <select id="b"></select></label>
+        <button type="button" id="run" disabled>Run match</button>
+      </div>
+      <p id="match" role="status"></p>
+    </section>
+    <section class="wide" aria-labelledby="evidence">
       <h2 id="evidence">How good is it?</h2>
       <p>Share of all 4,520 reachable positions where the chosen move is optimal. Three training seeds, 100 simulations for search.</p>
       <div class="scroll"><table>
@@ -73,6 +97,12 @@
       </table></div>
       <p>Network-only optimal-move rate during training, one line per seed.</p>
       <svg id="chart" viewBox="0 0 590 220" role="img" aria-label="Training curves for three seeds"></svg>
+      <h3>Network or search: which matters more?</h3>
+      <p>Optimal-move rate by simulation budget on all 4,520 positions (seed 0). Training matters most when search is cheap; by 400 simulations the untrained network catches up.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Simulations</th><th scope="col">Trained</th><th scope="col">Untrained</th></tr></thead>
+        <tbody id="sweep"></tbody>
+      </table></div>
     </section>
   </main>
 </body>

@@ -1,0 +1,35 @@
+{
+ "seed": 0,
+ "rows": [
+  {
+   "sims": 10,
+   "trained": 0.9867,
+   "untrained": 0.8595
+  },
+  {
+   "sims": 25,
+   "trained": 0.992,
+   "untrained": 0.9212
+  },
+  {
+   "sims": 50,
+   "trained": 0.9936,
+   "untrained": 0.954
+  },
+  {
+   "sims": 100,
+   "trained": 0.9954,
+   "untrained": 0.975
+  },
+  {
+   "sims": 200,
+   "trained": 0.9969,
+   "untrained": 0.9889
+  },
+  {
+   "sims": 400,
+   "trained": 0.9973,
+   "untrained": 0.9969
+  }
+ ]
+}
