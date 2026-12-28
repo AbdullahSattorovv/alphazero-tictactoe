@@ -1,34 +1,79 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Play Tic-Tac-Toe against a simple minimax computer opponent." />
-    <title>Tic-Tac-Toe | Abdullah Sattorov</title>
-    <link rel="stylesheet" href="style.css" />
-    <script src="game-logic.js" defer></script>
-    <script src="Function.js" defer></script>
-  </head>
-  <body>
-    <main class="page">
-      <section class="game" aria-labelledby="game-title">
-        <p class="eyebrow">VANILLA JAVASCRIPT</p>
-        <h1 id="game-title">Tic-Tac-Toe</h1>
-        <p class="intro">You are X. The computer is O.</p>
-        <div class="board" id="board" role="group" aria-label="Tic-Tac-Toe board">
-          <button type="button" data-index="0" aria-label="Cell 1"></button>
-          <button type="button" data-index="1" aria-label="Cell 2"></button>
-          <button type="button" data-index="2" aria-label="Cell 3"></button>
-          <button type="button" data-index="3" aria-label="Cell 4"></button>
-          <button type="button" data-index="4" aria-label="Cell 5"></button>
-          <button type="button" data-index="5" aria-label="Cell 6"></button>
-          <button type="button" data-index="6" aria-label="Cell 7"></button>
-          <button type="button" data-index="7" aria-label="Cell 8"></button>
-          <button type="button" data-index="8" aria-label="Cell 9"></button>
-        </div>
-        <p id="status" class="status" role="status" aria-live="polite">Your turn.</p>
-        <button id="restart" class="restart" type="button">New game</button>
-      </section>
-    </main>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Play against a neural network trained by self-play, and check every move against an exact solver.">
+  <title>AlphaZero Tic-Tac-Toe | Abdullah Sattorov</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="engine.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>AlphaZero Tic-Tac-Toe</h1>
+    <p>A small network that learned by playing itself. See what it thinks, and check it against the exact answer.</p>
+    <a href="https://github.com/AbdullahSattorovv/alphazero-tictactoe">Source code and method</a>
+  </header>
+  <main>
+    <section class="play" aria-label="Game">
+      <div class="board" role="group" aria-label="Board">
+          <button type="button" class="cell" disabled aria-label="Cell 1"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 2"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 3"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 4"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 5"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 6"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 7"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 8"></button>
+          <button type="button" class="cell" disabled aria-label="Cell 9"></button>
+      </div>
+      <p id="status" role="status">Loading the model…</p>
+      <p id="note"></p>
+      <button type="button" id="restart">New game</button>
+    </section>
+    <section class="panel" aria-labelledby="settings">
+      <h2 id="settings">Agent and analysis</h2>
+      <label>Opponent
+        <select id="agent">
+          <option value="search">Network with tree search</option>
+          <option value="policy">Network only</option>
+          <option value="solver">Exact solver</option>
+          <option value="random">Random moves</option>
+        </select>
+      </label>
+      <label>You play
+        <select id="side"><option value="1">X (first)</option><option value="-1">O (second)</option></select>
+      </label>
+      <label>Show on empty cells
+        <select id="view">
+          <option value="visits">Search visit share</option>
+          <option value="prior">Network policy</option>
+          <option value="off">Nothing</option>
+        </select>
+      </label>
+      <label>Search simulations: <output id="sims-out">100</output>
+        <input type="range" id="sims" min="10" max="400" step="10" value="100">
+      </label>
+      <label class="check"><input type="checkbox" id="truth"> Outline the solver’s optimal moves</label>
+      <dl>
+        <dt>Network’s value estimate, side to move (−1 to +1)</dt><dd id="estimate"></dd>
+        <dt>Exact result with best play</dt><dd id="exact"></dd>
+        <dt>This session</dt><dd id="record">No finished games</dd>
+      </dl>
+    </section>
+    <section class="evidence" aria-labelledby="evidence">
+      <h2 id="evidence">How good is it?</h2>
+      <p>Share of all 4,520 reachable positions where the chosen move is optimal. Three training seeds, 100 simulations for search.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Agent</th><th scope="col">Mean</th><th scope="col">Range</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table></div>
+      <p>Network-only optimal-move rate during training, one line per seed.</p>
+      <svg id="chart" viewBox="0 0 590 220" role="img" aria-label="Training curves for three seeds"></svg>
+    </section>
+  </main>
+</body>
 </html>
