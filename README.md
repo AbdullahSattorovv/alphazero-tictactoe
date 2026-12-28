@@ -4,6 +4,8 @@ A policy-value network that learns Tic-Tac-Toe by self-play, guided by Monte Car
 
 **[Play it in the browser](https://abdullahsattorovv.github.io/alphazero-tictactoe/)**
 
+![The Play view](docs/screenshot.png)
+
 Tic-Tac-Toe is solved, so move quality can be measured exactly on every position.
 
 ## Results
@@ -38,11 +40,13 @@ Optimal-move rate by simulation budget on all 4,520 positions (`python -m az.swe
 
 The benefit of training is largest at low simulation budgets and nearly disappears at 400. These results use seed 0 only.
 
-## Analysis tools
+## In the app
 
-- **Search analysis:** prior, visit count, Q value and exact result per move, plus the principal variation.
-- **Game review:** each move marked optimal or mistake by the exact solver.
-- **Agent comparison:** 100-game matches between any two agents.
+- **Play:** see search attention or network instinct on the board, replay the tree search, inspect neuron activations and review every move against the solver.
+- **Compare agents:** 100-game matches between any two agents.
+- **Research:** results, training curves and the simulation-budget experiment.
+
+See the [model card](MODEL_CARD.md) for intended use and limitations.
 
 ## Method
 

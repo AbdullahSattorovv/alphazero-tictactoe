@@ -36,13 +36,14 @@
       if (!cache.has(key)) {
         const me = toMove(b);
         const x = [...b.map((v) => Number(v === me)), ...b.map((v) => Number(v === -me))];
-        const h = relu(dense(relu(dense(x, p.W1, p.b1)), p.W2, p.b2));
+        const h1 = relu(dense(x, p.W1, p.b1));
+        const h = relu(dense(h1, p.W2, p.b2));
         const logits = dense(h, p.Wp, p.bp);
         const moves = legal(b);
         const top = Math.max(...moves.map((m) => logits[m]));
         const z = moves.map((m) => Math.exp(logits[m] - top));
         const total = z.reduce((s, v) => s + v, 0);
-        cache.set(key, { moves, prior: z.map((v) => v / total), value: Math.tanh(dense(h, p.Wv, p.bv)[0]) });
+        cache.set(key, { moves, prior: z.map((v) => v / total), value: Math.tanh(dense(h, p.Wv, p.bv)[0]), layers: [x, h1, h] });
       }
       return cache.get(key);
     };
