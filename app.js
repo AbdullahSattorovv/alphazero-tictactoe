@@ -59,7 +59,7 @@ function render() {
   $('#exact').textContent = over ? 'Game over' : `Side to move ${NAMES[E.solve(board) + 1]}`;
   $('#note').textContent = note;
   inspect();
-  timeline();
+  review();
 }
 
 function inspect() {
@@ -74,15 +74,17 @@ function inspect() {
   $('#line').textContent = `Expected continuation: ${line.map((m, i) => `${symbol(i % 2 ? -E.toMove(board) : E.toMove(board))} at ${spot(m)}`).join(', then ')}.`;
 }
 
-function timeline() {
-  const x = (i) => 30 + i * 61;
-  const y = (v) => 80 - v * 65;
-  const points = (f) => history.map((b, i) => `${x(i)},${y(f(b))}`).join(' ');
-  const exact = (b) => (E.isOver(b) ? E.winner(b) : E.solve(b) * E.toMove(b));
-  const net = (b) => (E.isOver(b) ? E.winner(b) : evaluate(b).value * E.toMove(b));
-  const grid = [1, 0, -1].map((v) => `<line x1="30" x2="584" y1="${y(v)}" y2="${y(v)}"/><text x="0" y="${y(v) + 4}">${v > 0 ? '+1' : v}</text>`).join('');
-  const dots = history.map((b, i) => `<circle cx="${x(i)}" cy="${y(exact(b))}" r="4"/>`).join('');
-  $('#timeline').innerHTML = `${grid}<polyline class="seed0" points="${points(exact)}"/><polyline class="estimate" points="${points(net)}"/>${dots}`;
+function review() {
+  const result = (b) => (E.isOver(b) ? E.winner(b) : E.solve(b) * E.toMove(b)); // 1: X wins, -1: O wins
+  const rows = history.slice(1).map((after, i) => {
+    const before = history[i];
+    const player = E.toMove(before);
+    const value = result(after);
+    const mistake = value * player < result(before) * player;
+    const square = after.findIndex((v, k) => v !== before[k]);
+    return `<tr><th scope="row">${i + 1}. ${symbol(player)} at ${spot(square)}</th><td>${value ? `${symbol(value)} wins` : 'Draw'}</td><td class="${mistake ? 'v0' : 'v2'}">${mistake ? 'Mistake' : 'Optimal'}</td></tr>`;
+  });
+  $('#moves').innerHTML = rows.join('') || '<tr><td colspan="3">No moves yet.</td></tr>';
 }
 
 function runMatch() {

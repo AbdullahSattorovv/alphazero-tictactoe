@@ -75,8 +75,11 @@
     </section>
     <section class="wide" aria-labelledby="review">
       <h2 id="review">Game review</h2>
-      <p>Position values from X’s perspective (+1 X wins, −1 O wins). Solid line: exact value. Dashed line: the network’s estimate.</p>
-      <svg id="timeline" viewBox="0 0 590 160" role="img" aria-label="Value of each position in this game"></svg>
+      <p>Shows whether each move was a mistake, meaning it made the result worse for the player who made it.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Move</th><th scope="col">If both now play perfectly</th><th scope="col">Verdict</th></tr></thead>
+        <tbody id="moves"></tbody>
+      </table></div>
     </section>
     <section class="wide" aria-labelledby="arena">
       <h2 id="arena">Agent comparison</h2>

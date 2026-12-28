@@ -41,7 +41,7 @@ The benefit of training is largest at low simulation budgets and nearly disappea
 ## Analysis tools
 
 - **Search analysis:** prior, visit count, Q value and exact result per move, plus the principal variation.
-- **Game review:** network value estimate against the exact value at every ply.
+- **Game review:** each move marked optimal or mistake by the exact solver.
 - **Agent comparison:** 100-game matches between any two agents.
 
 ## Method
